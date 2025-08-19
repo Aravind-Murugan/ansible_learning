@@ -1,0 +1,42 @@
+FROM ubuntu:22.04
+# 
+# Install basic tools and Ansible
+RUN apt-get update && apt-get install -y \
+    sudo \
+    openssh-server \
+    python3 \
+    python3-pip \
+    sshpass \
+    && rm -rf /var/lib/apt/lists/*
+# 
+# Install Ansible
+RUN pip3 install ansible
+# 
+# Create ansible user
+RUN useradd -m -s /bin/bash ansible && \
+    echo "ansible:ansible" | chpasswd && \
+    echo "ansible ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+# 
+# Configure SSH
+RUN mkdir /var/run/sshd && \
+    sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config && \
+    sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config
+# 
+# Switch to ansible user
+USER ansible
+WORKDIR /home/ansible
+# 
+# Generate SSH key
+RUN ssh-keygen -t rsa -f /home/ansible/.ssh/id_rsa -q -N ""
+# 
+# Prepare known_hosts
+RUN mkdir -p /home/ansible/.ssh && \
+    touch /home/ansible/.ssh/known_hosts && \
+    chmod 600 /home/ansible/.ssh/known_hosts
+# 
+# Copy ansible configuration
+COPY --chown=ansible:ansible ansible /etc/ansible
+# 
+EXPOSE 22
+# 
+CMD ["sudo", "/usr/sbin/sshd", "-D"]

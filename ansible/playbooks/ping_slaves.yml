@@ -1,0 +1,9 @@
+---
+- name: Get hostnames from slave nodes
+  hosts: slaves  # This should match your inventory group name
+  gather_facts: true  # Required to access the ansible_hostname fact
+# 
+  tasks:
+    - name: Display hostname of each slave node
+      debug:
+        msg: "Hostname of {{ inventory_hostname }} is {{ ansible_hostname }}"

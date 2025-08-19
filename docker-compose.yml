@@ -1,0 +1,48 @@
+
+name: ansible_cluster
+services:
+  ansible_master_node:
+    image: ansible_master_node_image:latest
+    build:
+      context: .
+      dockerfile: docker/dockerFile.ansible_master
+    container_name: ansible_master_node
+    hostname: ansible_master_node
+    networks:
+      ansible_net:
+        ipv4_address: 172.30.0.10
+    volumes:
+      - ./ansible/config:/etc/ansible
+      - ./ansible/scripts:/home/ansible/scripts
+      - ./ansible/playbooks:/home/ansible/playbooks
+    tty: true
+    stdin_open: true
+    depends_on:
+      - ansible_slave_node_1
+      - ansible_slave_node_2
+  ansible_slave_node_1:
+    image: ansible_slave_node_image:latest
+    build:
+      context: .
+      dockerfile: docker/dockerFile.ansible_slave
+    container_name: ansible_slave_node_1
+    hostname: ansible_slave_node_1
+    networks:
+      ansible_net:
+        ipv4_address: 172.30.0.11
+    tty: true
+  ansible_slave_node_2:
+    image: ansible_slave_node_image:latest
+    container_name: ansible_slave_node_2
+    hostname: ansible_slave_node_2
+    networks:
+      ansible_net:
+        ipv4_address: 172.30.0.12
+    tty: true
+networks:
+  ansible_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
